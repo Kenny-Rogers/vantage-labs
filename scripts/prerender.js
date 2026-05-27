@@ -27,12 +27,12 @@ const puppeteer = require('puppeteer');
 // for last keeps build/index.html clean (CRA's untitled template) for
 // the rest of the run.
 const ROUTES = [
-  '/frame-extractor',
   '/sharpness-scorer',
   '/color-segmentation',
   '/object-detection',
   '/traffic-analysis',
   '/aerial-mapper',
+  '/about',
   '/',
 ];
 

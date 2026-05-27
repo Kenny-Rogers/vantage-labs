@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
 
+function formatBytes(bytes) {
+  if (bytes == null) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(0)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
+
 function formatTimestamp(seconds) {
   if (seconds == null || !isFinite(seconds) || seconds < 0) return '-';
   const total = Math.floor(seconds);
@@ -13,7 +21,8 @@ function formatTimestamp(seconds) {
 function downloadFrame(frame) {
   const a = document.createElement('a');
   a.href = frame.thumbnailUrl;
-  a.download = `frame-${String(frame.frameNumber).padStart(3, '0')}.jpg`;
+  a.download =
+    frame.name || `frame-${String(frame.frameNumber).padStart(3, '0')}.jpg`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -139,6 +148,12 @@ function ImageViewer({ frames, selectedIndex, onSelect, onClose }) {
           <span>
             {frame.width} × {frame.height}
           </span>
+          {frame.size != null && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{formatBytes(frame.size)}</span>
+            </>
+          )}
         </div>
         <div className="viewer-actions">
           <button

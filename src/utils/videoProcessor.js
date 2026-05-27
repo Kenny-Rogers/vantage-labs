@@ -30,6 +30,14 @@
 const DEFAULTS = {
   interval: 1,
   quality: 0.95,
+  // New, all-optional controls. The defaults below reproduce the original
+  // behaviour exactly: extract JPEGs at the video's native resolution, from
+  // the start to the end, with no cap on the number of frames.
+  startTime: 0,       // seconds; where to begin sampling
+  endTime: null,      // seconds; null → run to the video's duration
+  maxFrames: Infinity, // hard cap on how many frames to emit
+  width: null,        // output width in px; null → native width (no scaling)
+  format: 'jpg',      // 'jpg' | 'png'
   onProgress: null,
   onFrame: null,
 };
@@ -113,7 +121,22 @@ function canvasToBlob(canvas, mimeType, quality) {
  * last frame has been emitted via onFrame.
  */
 export async function extractFrames(file, options = {}) {
-  const { interval, quality, onProgress, onFrame } = { ...DEFAULTS, ...options };
+  const {
+    interval,
+    quality,
+    startTime,
+    endTime,
+    maxFrames,
+    width,
+    format,
+    onProgress,
+    onFrame,
+  } = { ...DEFAULTS, ...options };
+
+  const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+  const ext = format === 'png' ? 'png' : 'jpg';
+  // PNG is lossless, so the quality argument is meaningless there.
+  const encodeQuality = format === 'png' ? undefined : quality;
 
   // ──────────────────────────────────────────────────────────────────────
   // Validate inputs early so the caller gets a clear error before we spin
@@ -190,14 +213,20 @@ export async function extractFrames(file, options = {}) {
     }
 
     // ────────────────────────────────────────────────────────────────────
-    // Step 3 — Size the canvas to match the video's NATIVE resolution.
+    // Step 3 — Size the canvas for the output frame.
     //
-    // We want full-quality stills, so we don't downscale here. drawImage
-    // will paint each video frame at its true pixel size; if the caller
-    // wants thumbnails or a smaller export, that's a transform on top.
+    // By default we match the video's NATIVE resolution (no scaling) for
+    // full-quality stills. If the caller passes `width`, we scale down to
+    // that width and keep the aspect ratio — handy for quickly scrubbing a
+    // long clip at a smaller size. We never upscale past native.
     // ────────────────────────────────────────────────────────────────────
-    canvas.width = videoWidth;
-    canvas.height = videoHeight;
+    const outWidth =
+      Number.isFinite(width) && width > 0
+        ? Math.min(Math.round(width), videoWidth)
+        : videoWidth;
+    const outHeight = Math.round(outWidth * (videoHeight / videoWidth));
+    canvas.width = outWidth;
+    canvas.height = outHeight;
 
     // ────────────────────────────────────────────────────────────────────
     // Step 4 — Build the list of timestamps we'll seek to.
@@ -208,14 +237,22 @@ export async function extractFrames(file, options = {}) {
     // across browsers and tends to error or yield a black frame.
     //
     // For very short videos (duration < interval) the loop runs once at
-    // t=0 — i.e. one frame, which is the only sensible behaviour.
+    // the start — i.e. one frame, which is the only sensible behaviour.
+    //
+    // `startTime`/`endTime` clamp the window; `maxFrames` caps the count.
+    // All three default to "the whole video, uncapped".
     // ────────────────────────────────────────────────────────────────────
+    const from = Math.max(0, Math.min(startTime, duration));
+    const to = Math.min(
+      Number.isFinite(endTime) && endTime > 0 ? endTime : duration,
+      duration
+    );
     const timestamps = [];
-    for (let t = 0; t < duration; t += interval) {
+    for (let t = from; t < to && timestamps.length < maxFrames; t += interval) {
       timestamps.push(t);
     }
     if (timestamps.length === 0) {
-      timestamps.push(0);
+      timestamps.push(from);
     }
 
     onProgress?.(0);
@@ -241,26 +278,31 @@ export async function extractFrames(file, options = {}) {
       // we asked for. Record what really happened.
       const actualTime = video.currentTime;
 
-      // Paint the current video frame onto the canvas.
-      // (video, dx, dy, dw, dh) — full frame, no scaling.
-      ctx.drawImage(video, 0, 0, videoWidth, videoHeight);
+      // Paint the current video frame onto the canvas, scaling to the
+      // output size. (video, dx, dy, dw, dh)
+      ctx.drawImage(video, 0, 0, outWidth, outHeight);
 
-      // Encode the canvas pixels as a JPEG. JPEG compresses photographic
-      // content far better than PNG, and at quality ~0.95 the difference
-      // is invisible to the eye but the file is dramatically smaller.
-      const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+      // Encode the canvas pixels. JPEG compresses photographic content far
+      // better than PNG, and at quality ~0.95 the difference is invisible to
+      // the eye but the file is dramatically smaller. PNG is offered for
+      // lossless output (the quality argument is ignored for it).
+      const blob = await canvasToBlob(canvas, mimeType, encodeQuality);
 
       // Object URL for previewing this frame in an <img src=...>. The
       // caller is responsible for revoking it.
       const thumbnailUrl = URL.createObjectURL(blob);
 
+      const frameNumber = i + 1;
       const frameData = {
         blob,
         thumbnailUrl,
         timestamp: actualTime,
-        frameNumber: i + 1,
-        width: videoWidth,
-        height: videoHeight,
+        frameNumber,
+        width: outWidth,
+        height: outHeight,
+        size: blob.size,
+        format: ext,
+        name: `frame_${String(frameNumber).padStart(3, '0')}.${ext}`,
       };
 
       frames.push(frameData);

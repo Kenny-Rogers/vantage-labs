@@ -1,55 +1,39 @@
 import { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
-import Header from './components/Header';
-import Footer from './components/Footer';
-import Home from './pages/Home';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import WorkspaceLayout from './components/WorkspaceLayout';
 import FrameExtractor from './pages/FrameExtractor';
-import SharpnessScorer from './pages/SharpnessScorer';
-import ColorSegmentation from './pages/ColorSegmentation';
-import ObjectDetection from './pages/ObjectDetection';
-import TrafficAnalysis from './pages/TrafficAnalysis';
-import AerialMapper from './pages/AerialMapper';
+import ComingSoon from './pages/ComingSoon';
+import About from './pages/About';
 
-// React Router doesn't reset scroll position on navigation by default —
-// pushState preserves whatever scroll the user had on the previous page.
-// On every navigation, jump to the top, or to the hashed element if the
-// URL has one. We depend on `key` (not just pathname/hash) so clicking
-// the same hash link twice still triggers a scroll — `key` changes on
-// every navigation event, even to the same URL.
+// Reset the active pane's scroll to the top on every navigation. The workspace
+// shell itself doesn't scroll (each pane body does), so we target that.
 function ScrollToTop() {
-  const { pathname, hash, key } = useLocation();
+  const { pathname } = useLocation();
   useEffect(() => {
-    if (hash) {
-      const el = document.getElementById(hash.slice(1));
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-    }
-    window.scrollTo(0, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, hash, key]);
+    document.querySelector('.ws-pane-body')?.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
 function App() {
   return (
-    <div className="app">
+    <>
       <ScrollToTop />
-      <Header />
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/frame-extractor" element={<FrameExtractor />} />
-          <Route path="/sharpness-scorer" element={<SharpnessScorer />} />
-          <Route path="/color-segmentation" element={<ColorSegmentation />} />
-          <Route path="/object-detection" element={<ObjectDetection />} />
-          <Route path="/traffic-analysis" element={<TrafficAnalysis />} />
-          <Route path="/aerial-mapper" element={<AerialMapper />} />
-        </Routes>
-      </main>
-      <Footer />
-    </div>
+      <Routes>
+        <Route element={<WorkspaceLayout />}>
+          <Route path="/" element={<FrameExtractor />} />
+          {/* Frame Extractor's canonical home is `/`; keep the old URL working. */}
+          <Route path="/frame-extractor" element={<Navigate to="/" replace />} />
+          <Route path="/sharpness-scorer" element={<ComingSoon />} />
+          <Route path="/color-segmentation" element={<ComingSoon />} />
+          <Route path="/object-detection" element={<ComingSoon />} />
+          <Route path="/traffic-analysis" element={<ComingSoon />} />
+          <Route path="/aerial-mapper" element={<ComingSoon />} />
+          <Route path="/about" element={<About />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
 
