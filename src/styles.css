@@ -1991,9 +1991,20 @@ body,
 }
 .ws-pane-body {
   flex: 1;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden; /* never scroll sideways — content must wrap/ellipsize */
   padding: 24px;
   min-height: 0;
+}
+.ws-panel-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-nowrap {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .ws-pane-body-flex {
   display: flex;
@@ -2384,6 +2395,7 @@ body,
 }
 .ws-meta-list dd {
   margin: 0;
+  min-width: 0;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: right;

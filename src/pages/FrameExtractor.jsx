@@ -510,9 +510,9 @@ function FrameExtractor() {
             <div className="ws-panel ws-panel-source">
               <div className="ws-panel-head">
                 <span className="ws-panel-t">Source</span>
-                <span className="mono">{file?.name}</span>
+                <span className="mono ws-panel-file">{file?.name}</span>
                 <span className="ws-pane-spacer" />
-                <span className="mono">
+                <span className="mono ws-nowrap">
                   {fmtTime(now)} / {fmtTime(duration)}
                 </span>
               </div>
