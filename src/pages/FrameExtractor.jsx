@@ -49,6 +49,18 @@ function isAcceptedVideo(file) {
   return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext));
 }
 
+// A clean container label (MP4 / MOV / WebM). Browsers report inconsistent
+// MIME types — sometimes "video/quicktime", sometimes empty — so prefer the
+// file extension and fall back to the MIME subtype.
+function formatVideoType(file) {
+  if (!file) return '—';
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const byExt = { mp4: 'MP4', m4v: 'MP4', mov: 'MOV', webm: 'WebM' };
+  if (byExt[ext]) return byExt[ext];
+  const sub = (file.type || '').split('/')[1];
+  return sub ? sub.toUpperCase() : ext ? ext.toUpperCase() : '—';
+}
+
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
@@ -422,9 +434,7 @@ function FrameExtractor() {
         {head}
         <div className="ws-pane-head">
           <span className="ws-pane-title">Frame Extractor</span>
-          <span className="ws-crumbs">/ tool · live · runs locally</span>
           <span className="ws-pane-spacer" />
-          <span className="mono">v0.4 · client-only</span>
         </div>
         <div className="ws-pane-body ws-pane-body-flex">
           <label
@@ -497,7 +507,7 @@ function FrameExtractor() {
         <div className="ws-ext-layout">
           {/* ── LEFT: video + output ── */}
           <div className="ws-col">
-            <div className="ws-panel">
+            <div className="ws-panel ws-panel-source">
               <div className="ws-panel-head">
                 <span className="ws-panel-t">Source</span>
                 <span className="mono">{file?.name}</span>
@@ -543,7 +553,7 @@ function FrameExtractor() {
                     </div>
                     <div>
                       <dt>Type</dt>
-                      <dd>{file?.type || '—'}</dd>
+                      <dd>{formatVideoType(file)}</dd>
                     </div>
                     <div>
                       <dt>Size</dt>
@@ -566,7 +576,7 @@ function FrameExtractor() {
               </div>
             </div>
 
-            <div className="ws-panel ws-panel-grow">
+            <div className="ws-panel ws-panel-grow ws-panel-output">
               <div className="ws-panel-head">
                 <span className="ws-panel-t">Output</span>
                 <span className="mono">
@@ -600,7 +610,7 @@ function FrameExtractor() {
 
           {/* ── RIGHT: controls ── */}
           <div className="ws-col">
-            <div className="ws-panel">
+            <div className="ws-panel ws-panel-settings">
               <div className="ws-panel-head">
                 <span className="ws-panel-t">Settings</span>
                 <span className="ws-pane-spacer" />
@@ -734,7 +744,7 @@ function FrameExtractor() {
               </div>
             )}
 
-            <div className="ws-panel">
+            <div className="ws-panel ws-panel-abouttool">
               <div className="ws-panel-head">
                 <span className="ws-panel-t ws-panel-t-sm">About this tool</span>
               </div>
