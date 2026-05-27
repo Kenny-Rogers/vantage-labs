@@ -7,9 +7,41 @@ import { usePyodide, loadScript } from '../utils/pyodideLoader';
 
 const PY_SCRIPT_PATH = '/python/frame_extraction/extractor.py';
 
-const MAX_BYTES = 500 * 1024 * 1024;
 const ACCEPTED_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 const ACCEPTED_EXTENSIONS = ['.mp4', '.mov', '.webm'];
+
+// Conservative default used during SSR/prerender, before client detection runs.
+const DEFAULT_LIMITS = { maxMB: 500, warnMB: 300 };
+
+// Picks an upload size tier based on device capability. Computed on the client
+// only — we never trust SSR/prerender to know the user's device. iOS Safari
+// hides navigator.deviceMemory entirely, so for iPhone/iPad we fall back to the
+// iOS major version from the UA as a coarse proxy for hardware class
+// (iOS 18+ ≈ iPhone 15 Pro and newer with 8 GB RAM). Android exposes
+// deviceMemory like other Chromium platforms, so it falls through.
+function getDeviceTier() {
+  if (typeof navigator === 'undefined') return DEFAULT_LIMITS;
+  const ua = navigator.userAgent || '';
+
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    const m = ua.match(/OS (\d+)[_.]/);
+    const ios = m ? parseInt(m[1], 10) : null;
+    if (ios != null && ios >= 18) return { maxMB: 1024, warnMB: 600 };
+    if (ios != null && ios >= 16) return { maxMB: 500, warnMB: 300 };
+    return { maxMB: 250, warnMB: 150 }; // older or unparsable
+  }
+
+  const mem = navigator.deviceMemory;
+  if (mem == null) return DEFAULT_LIMITS; // desktop Safari/Firefox don't expose this.
+  if (mem <= 2) return { maxMB: 250, warnMB: 150 };
+  if (mem <= 4) return { maxMB: 500, warnMB: 300 };
+  if (mem <= 8) return { maxMB: 1024, warnMB: 600 };
+  return { maxMB: 2048, warnMB: 1024 };
+}
+
+function formatLimit(mb) {
+  return mb >= 1024 ? `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GB` : `${mb} MB`;
+}
 
 function isAcceptedVideo(file) {
   if (ACCEPTED_TYPES.includes(file.type)) return true;
@@ -90,7 +122,14 @@ function FrameExtractor() {
   const [frames, setFrames] = useState([]);
   const [progressPercent, setProgressPercent] = useState(0);
   const [error, setError] = useState(null);
+  const [warning, setWarning] = useState(null);
+  const [limits, setLimits] = useState(DEFAULT_LIMITS);
   const [hot, setHot] = useState(false);
+
+  // Resolve real device-aware upload limits on the client only, after hydration.
+  useEffect(() => {
+    setLimits(getDeviceTier());
+  }, []);
 
   // ── Source / settings ──────────────────────────────────────────────
   const [duration, setDuration] = useState(0);
@@ -209,10 +248,19 @@ function FrameExtractor() {
       setError("That file format isn't supported. Try an MP4, MOV, or WebM video.");
       return;
     }
-    if (f.size > MAX_BYTES) {
-      setError(`That video is ${formatBytes(f.size)}. Please keep it under 500 MB.`);
+    const maxBytes = limits.maxMB * 1024 * 1024;
+    const warnBytes = limits.warnMB * 1024 * 1024;
+    if (f.size > maxBytes) {
+      setError(
+        `That video is ${formatBytes(f.size)}. On this device, please keep it under ${formatLimit(limits.maxMB)}.`
+      );
       return;
     }
+    setWarning(
+      f.size > warnBytes
+        ? `Large video (${formatBytes(f.size)}). Extraction may take a few minutes and use significant memory — closing other tabs first will help.`
+        : null
+    );
     // Tear down any prior video + frames.
     generationRef.current += 1;
     framesRef.current.forEach((fr) => URL.revokeObjectURL(fr.thumbnailUrl));
@@ -329,6 +377,7 @@ function FrameExtractor() {
     setDuration(0);
     setNow(0);
     setDims(null);
+    setWarning(null);
     setPhase('idle');
   };
 
@@ -404,8 +453,8 @@ function FrameExtractor() {
                 Drop a video to extract <span className="ws-accent-italic">frames</span>.
               </span>
               <span className="ws-drop-hint">
-                MP4, MOV, or WebM up to 500 MB. Nothing leaves your machine —
-                extraction runs locally with the Canvas API.
+                MP4, MOV, or WebM up to {formatLimit(limits.maxMB)}. Nothing leaves
+                your machine — extraction runs locally with the Canvas API.
               </span>
               <span className="ws-drop-actions">
                 <span className="ws-btn ws-btn-primary">Choose file</span>
@@ -440,6 +489,11 @@ function FrameExtractor() {
       </div>
 
       <div className="ws-pane-body">
+        {warning && (
+          <p className="drop-warning" role="status" style={{ marginBottom: 16 }}>
+            {warning}
+          </p>
+        )}
         <div className="ws-ext-layout">
           {/* ── LEFT: video + output ── */}
           <div className="ws-col">
