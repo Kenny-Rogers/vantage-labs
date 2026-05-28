@@ -1698,6 +1698,12 @@ body,
   --ws-bg-2: var(--bg-2);
   --ws-bg-3: #e4e4e1;
   --ws-soon: oklch(68% 0.04 80);
+  /* Override the global Swiss-blue accent inside the workspace so every
+     `var(--accent)` reference — the "frames" italic word, About-page
+     accents, dotted links, focus rings, hover states — picks up the
+     brand dark teal. */
+  --accent: #1f9aa6;
+  --accent-dark: #197f89;
   /* "live/ready" indicator hue — keeps the variable name semantic, but
      the colour is the brand dark teal so live dots, "runs locally", and
      the statbar "ready" pip all match the rest of the workspace palette. */
