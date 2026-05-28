@@ -443,7 +443,7 @@ function FrameExtractor() {
       <title>Frame Extractor · VantageLabs</title>
       <meta
         name="description"
-        content="Pull high-resolution stills from any video at a chosen interval. Runs entirely in your browser via Canvas API. Supports MP4, MOV, WebM. No upload, no server."
+        content="Pull high-resolution stills from any video at a chosen interval. Everything happens in your browser. Supports MP4, MOV, and WebM. No upload, no server."
       />
       <link rel="canonical" href="https://vantage.lodonu.dev/frame-extractor" />
     </Helmet>
@@ -485,8 +485,8 @@ function FrameExtractor() {
                 Drop a video to extract <span className="ws-accent-italic">frames</span>.
               </span>
               <span className="ws-drop-hint">
-                MP4, MOV, or WebM up to {formatLimit(limits.maxMB)}. Nothing leaves
-                your machine — extraction runs locally with the Canvas API.
+                MP4, MOV, or WebM up to {formatLimit(limits.maxMB)}. Nothing
+                leaves your device. Everything happens right here in your browser.
               </span>
               <span className="ws-drop-actions">
                 <span className="ws-btn ws-btn-primary">Choose file</span>
