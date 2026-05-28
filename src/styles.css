@@ -1807,6 +1807,11 @@ body,
   line-height: 1;
   letter-spacing: 0.01em;
   color: #4cc2c9;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.ws-brand:hover {
+  opacity: 0.78;
 }
 .ws-wordmark {
   white-space: nowrap;
