@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import ImageGrid from '../components/ImageGrid';
 import DownloadButton from '../components/DownloadButton';
 import { extractFrames } from '../utils/videoProcessor';
+import { probeVideoMeta } from '../utils/probeVideoMeta';
 import { usePyodide, loadScript } from '../utils/pyodideLoader';
 
 const PY_SCRIPT_PATH = '/python/frame_extraction/extractor.py';
@@ -147,6 +148,7 @@ function FrameExtractor() {
   const [duration, setDuration] = useState(0);
   const [now, setNow] = useState(0);
   const [dims, setDims] = useState(null); // { w, h } native video resolution
+  const [containerMeta, setContainerMeta] = useState(null); // { codec, fps, bitrate, brand } | null
   const [interval, setInterval] = useState(1);
   const [startT, setStartT] = useState(0);
   const [endT, setEndT] = useState(0);
@@ -285,8 +287,17 @@ function FrameExtractor() {
     setVideoURL(url);
     setFrames([]);
     setScores({});
+    setContainerMeta(null);
     setProgressPercent(0);
     setPhase('idle');
+
+    // Probe ISO BMFF (MP4/MOV) headers for codec/fps/bitrate. Returns null
+    // for WebM and anything else mp4box can't parse — meta rows fall back
+    // to "—" in that case.
+    const gen = generationRef.current;
+    probeVideoMeta(f).then((meta) => {
+      if (gen === generationRef.current) setContainerMeta(meta);
+    });
   };
 
   const onPick = (e) => loadFile(e.target.files?.[0]);
@@ -547,30 +558,42 @@ function FrameExtractor() {
                   </div>
 
                   <dl className="ws-meta-list">
-                    <div>
-                      <dt>File</dt>
-                      <dd title={file?.name}>{file?.name || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Type</dt>
-                      <dd>{formatVideoType(file)}</dd>
-                    </div>
-                    <div>
-                      <dt>Size</dt>
-                      <dd>{file ? formatBytes(file.size) : '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Duration</dt>
-                      <dd>{fmtTime(duration)}</dd>
-                    </div>
-                    <div>
-                      <dt>Resolution</dt>
-                      <dd>{dims ? `${dims.w} × ${dims.h}` : '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Aspect</dt>
-                      <dd>{dims ? aspectRatio(dims.w, dims.h) : '—'}</dd>
-                    </div>
+                    <MetaRow label="Type" tip="The container format of the video (e.g. MP4, MOV, WebM).">
+                      {formatVideoType(file)}
+                    </MetaRow>
+                    <MetaRow label="Aspect" tip="Shape of the frame — the width-to-height ratio.">
+                      {dims ? aspectRatio(dims.w, dims.h) : '—'}
+                    </MetaRow>
+                    <MetaRow label="Size" tip="How large the video file is on disk.">
+                      {file ? formatBytes(file.size) : '—'}
+                    </MetaRow>
+                    {containerMeta?.fps && (
+                      <MetaRow label="Frame rate" tip="How many frames the video shows each second.">
+                        {containerMeta.fps.toFixed(2)} fps
+                      </MetaRow>
+                    )}
+                    {containerMeta?.bitrate && (
+                      <MetaRow
+                        label="Bitrate"
+                        tip="How much data the video uses per second — higher usually means better quality."
+                      >
+                        {(containerMeta.bitrate / 1_000_000).toFixed(2)} Mbps
+                      </MetaRow>
+                    )}
+                    <MetaRow label="Resolution" tip="Width × height of each frame, in pixels.">
+                      {dims ? `${dims.w} × ${dims.h}` : '—'}
+                    </MetaRow>
+                    <MetaRow label="Duration" tip="How long the video plays from start to end.">
+                      {fmtTime(duration)}
+                    </MetaRow>
+                    {containerMeta?.codec && (
+                      <MetaRow label="Codec" tip="The algorithm used to compress the video." valueTitle={containerMeta.codec}>
+                        {containerMeta.codec}
+                      </MetaRow>
+                    )}
+                    <MetaRow label="File" tip="The name of the file you uploaded." valueTitle={file?.name}>
+                      {file?.name || '—'}
+                    </MetaRow>
                   </dl>
                 </div>
               </div>
@@ -766,6 +789,56 @@ function FrameExtractor() {
         </div>
       </div>
     </>
+  );
+}
+
+// One labelled metadata cell. The label is a button that toggles an inline
+// tooltip on tap (mobile) or hover/focus (desktop). Tapping outside or
+// pressing Escape closes the open tooltip.
+function MetaRow({ label, tip, valueTitle, children }) {
+  const [open, setOpen] = useState(false);
+  const rowRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (e) => {
+      if (!rowRef.current?.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="ws-meta-row" ref={rowRef}>
+      <dt>
+        <button
+          type="button"
+          className="ws-meta-tip-btn"
+          aria-expanded={open}
+          aria-label={`${label}: ${tip}`}
+          onClick={() => setOpen((o) => !o)}
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+        >
+          {label}
+        </button>
+      </dt>
+      <dd title={valueTitle}>{children}</dd>
+      {open && (
+        <span className="ws-meta-tip" role="tooltip">
+          {tip}
+        </span>
+      )}
+    </div>
   );
 }
 

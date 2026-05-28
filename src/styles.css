@@ -2229,6 +2229,14 @@ body,
   .ws-ext-layout > .ws-col {
     display: contents;
   }
+  /* In the stacked layout every panel + the CTA should span the full pane
+     width — `display: contents` removes the .ws-col wrappers, so any panel
+     with intrinsic sizing (flex columns, `width: fit-content`, etc.) can
+     otherwise come out narrower than its neighbours. */
+  .ws-ext-layout > .ws-col > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
   .ws-panel-source {
     order: 1;
   }
@@ -2363,7 +2371,7 @@ body,
   object-fit: contain;
 }
 .ws-meta-list {
-  flex: 0 0 220px;
+  flex: 0 0 260px;
   min-width: 0;
   margin: 0;
   align-self: stretch;
@@ -2374,12 +2382,12 @@ body,
   overflow: hidden;
 }
 .ws-meta-list > div {
-  flex: 1;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 7px 14px;
   min-width: 0;
 }
 .ws-meta-list > div + div {
@@ -2392,6 +2400,42 @@ body,
   text-transform: uppercase;
   color: var(--muted);
   flex-shrink: 0;
+}
+.ws-meta-tip-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.ws-meta-tip-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ws-meta-tip {
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--sans, inherit);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 .ws-meta-list dd {
   margin: 0;
