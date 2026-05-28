@@ -1698,7 +1698,10 @@ body,
   --ws-bg-2: var(--bg-2);
   --ws-bg-3: #e4e4e1;
   --ws-soon: oklch(68% 0.04 80);
-  --ws-green: oklch(58% 0.12 145);
+  /* "live/ready" indicator hue — keeps the variable name semantic, but
+     the colour is the brand dark teal so live dots, "runs locally", and
+     the statbar "ready" pip all match the rest of the workspace palette. */
+  --ws-green: #1f9aa6;
 
   display: grid;
   grid-template-rows: 60px 1fr 26px;
@@ -1911,9 +1914,12 @@ body,
   background: rgba(0, 0, 0, 0.035);
 }
 .ws-feat[data-active='1'] {
-  background: var(--ws-bg-3);
-  border-left-color: var(--accent);
-  color: var(--ink);
+  background: color-mix(in srgb, #3cc3cb 14%, transparent);
+  border-left-color: #1f9aa6;
+  color: #1f9aa6;
+}
+.ws-feat[data-active='1'] .ws-feat-sub {
+  color: #1f9aa6;
 }
 .ws-feat[data-soon='1'] {
   color: var(--muted);
