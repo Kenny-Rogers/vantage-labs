@@ -1004,17 +1004,21 @@ p {
 .engine-toggle button {
   appearance: none;
   border: 0;
-  background: transparent;
+  background: #3cc3cb;
   padding: 6px 14px;
   border-radius: 999px;
   cursor: pointer;
-  color: var(--muted);
+  color: #fff;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+.engine-toggle button + button {
+  margin-left: 3px;
+}
+
 .engine-toggle button[data-active='true'] {
-  background: var(--ink);
-  color: var(--bg);
+  background: #1f9aa6;
+  color: #fff;
 }
 
 .engine-toggle button:disabled {
@@ -2085,13 +2089,20 @@ body,
   transform: translateY(1px);
 }
 .ws-btn-primary {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: #1f9aa6;
+  color: #fff;
+  border-color: #1f9aa6;
 }
-.ws-btn-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+.ws-btn-primary:hover:not(:disabled) {
+  background: #197f89;
+  border-color: #197f89;
+}
+.ws-btn-primary:disabled {
+  background: #3cc3cb;
+  color: #fff;
+  border-color: #3cc3cb;
+  opacity: 1;
+  cursor: not-allowed;
 }
 .ws-btn:disabled {
   opacity: 0.5;
@@ -2328,6 +2339,36 @@ body,
   margin: 0;
 }
 
+.ws-source-body {
+  position: relative;
+}
+.ws-source-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: color-mix(in srgb, var(--ws-panel) 88%, transparent);
+  backdrop-filter: blur(2px);
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #1f9aa6;
+}
+.ws-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #3cc3cb;
+  border-top-color: #1f9aa6;
+  animation: ws-spin 0.7s linear infinite;
+}
+@keyframes ws-spin {
+  to { transform: rotate(360deg); }
+}
 .ws-source-row {
   display: flex;
   gap: 16px;

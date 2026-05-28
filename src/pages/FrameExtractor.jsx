@@ -149,6 +149,12 @@ function FrameExtractor() {
   const [now, setNow] = useState(0);
   const [dims, setDims] = useState(null); // { w, h } native video resolution
   const [containerMeta, setContainerMeta] = useState(null); // { codec, fps, bitrate, brand } | null
+  // Two flags that gate the "Reading video…" overlay. Both must be true
+  // before we consider the file fully inspected: the <video> element has
+  // parsed metadata (duration, dimensions), and the container probe has
+  // resolved (resolves null fast for non-ISO-BMFF inputs).
+  const [metaReady, setMetaReady] = useState(false);
+  const [probeDone, setProbeDone] = useState(false);
   const [interval, setInterval] = useState(1);
   const [startT, setStartT] = useState(0);
   const [endT, setEndT] = useState(0);
@@ -288,6 +294,8 @@ function FrameExtractor() {
     setFrames([]);
     setScores({});
     setContainerMeta(null);
+    setMetaReady(false);
+    setProbeDone(false);
     setProgressPercent(0);
     setPhase('idle');
 
@@ -296,7 +304,9 @@ function FrameExtractor() {
     // to "—" in that case.
     const gen = generationRef.current;
     probeVideoMeta(f).then((meta) => {
-      if (gen === generationRef.current) setContainerMeta(meta);
+      if (gen !== generationRef.current) return;
+      setContainerMeta(meta);
+      setProbeDone(true);
     });
   };
 
@@ -312,6 +322,7 @@ function FrameExtractor() {
     if (!v) return;
     setDuration(v.duration);
     setDims({ w: v.videoWidth, h: v.videoHeight });
+    setMetaReady(true);
     setWidth(v.videoWidth); // default to native resolution (no downscale)
     setStartT(0);
     setEndT(v.duration);
@@ -504,7 +515,7 @@ function FrameExtractor() {
         <span className="ws-pane-title">Frame Extractor</span>
         <span className="ws-crumbs">/ {file?.name || 'video'}</span>
         <span className="ws-pane-spacer" />
-        <button className="ws-btn" type="button" onClick={replaceVideo}>
+        <button className="ws-btn ws-btn-primary" type="button" onClick={replaceVideo}>
           Replace video
         </button>
       </div>
@@ -527,7 +538,13 @@ function FrameExtractor() {
                   {fmtTime(now)} / {fmtTime(duration)}
                 </span>
               </div>
-              <div className="ws-panel-body">
+              <div className="ws-panel-body ws-source-body">
+                {file && !(metaReady && probeDone) && (
+                  <div className="ws-source-loading" role="status" aria-live="polite">
+                    <span className="ws-spinner" aria-hidden="true" />
+                    <span className="mono">Reading video…</span>
+                  </div>
+                )}
                 <div className="ws-source-row">
                   <div className="ws-source-left">
                     <div
@@ -753,12 +770,18 @@ function FrameExtractor() {
             <button
               className="ws-btn ws-btn-primary ws-extract-btn"
               type="button"
-              disabled={phase === 'extracting' || !duration}
+              disabled={
+                phase === 'extracting' ||
+                !duration ||
+                (!!file && !(metaReady && probeDone))
+              }
               onClick={handleExtract}
             >
               {phase === 'extracting'
                 ? 'Extracting…'
-                : `Extract ${count} frame${count === 1 ? '' : 's'} →`}
+                : file && !(metaReady && probeDone)
+                  ? 'Reading video…'
+                  : `Extract ${count} frame${count === 1 ? '' : 's'} →`}
             </button>
 
             {phase === 'error' && error && (
