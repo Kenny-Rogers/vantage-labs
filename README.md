@@ -31,7 +31,7 @@ The same computer-vision logic ships twice: once as JavaScript that runs on the 
 | Tool | Description | Status |
 | --- | --- | --- |
 | **Frame Extractor** | Extract high-resolution stills from any video at a chosen interval | 🟢 Live |
-| **Sharpness Scorer** | Auto-rank extracted frames by image quality (Laplacian variance) | 🔜 Soon |
+| **Sharpness Scorer** | Auto-rank extracted frames by image quality (Laplacian variance) | 🟢 Live |
 | **Color Segmentation** | Classify aerial imagery into vegetation / water / built areas (HSV thresholds) | 🔜 Soon |
 | **Object Detection** | Detect and count objects in aerial footage (YOLOv8 in-browser via ONNX Runtime Web) | 🔜 Soon |
 | **Traffic Analysis** | Count and track vehicles from above, with a heatmap visualization | 🔜 Soon |
@@ -149,7 +149,7 @@ python3 extractor.py drone-footage.mp4 --interval 0.5 --output ./stills --qualit
 - [x] **SEO** — per-route prerendered HTML, sitemap, robots, llms.txt, JSON-LD
 - [x] **Mobile nav** — hamburger menu, hash-anchor scrolling under sticky header
 - [x] **Pyodide integration** — Python tools run in-browser via lazy-loaded runtime
-- [ ] **Sharpness Scorer** — auto-rank frames by Laplacian variance
+- [x] **Sharpness Scorer** — auto-rank frames by Laplacian variance
 - [ ] **Color Segmentation** — HSV thresholds for vegetation / water / built
 - [ ] **Object Detection** — YOLOv8 in-browser via ONNX Runtime Web
 - [ ] **Traffic Analysis** — vehicle counting with heatmap overlay

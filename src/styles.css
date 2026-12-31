@@ -2931,3 +2931,33 @@ body,
     max-height: 34vh;
   }
 }
+
+/* ── Sharpness Scorer ────────────────────────────────────── */
+.ws-rank-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ws-rank-cell {
+  cursor: default;
+}
+.ws-rank-cell[data-keep='0'] img {
+  opacity: 0.35;
+}
+.ws-rank-cell[data-keep='1'] {
+  border-color: #1f9aa6;
+}
+.ws-rank-name {
+  right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-rank-add {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+.ws-rank-add[data-disabled='1'] {
+  opacity: 0.5;
+}

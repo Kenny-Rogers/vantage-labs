@@ -72,7 +72,7 @@ function Spinner() {
   );
 }
 
-function DownloadButton({ mode, blob, filename, frames }) {
+function DownloadButton({ mode, blob, filename, frames, noun = 'frame' }) {
   const [busy, setBusy] = useState(false);
   const [percent, setPercent] = useState(0);
 
@@ -103,7 +103,7 @@ function DownloadButton({ mode, blob, filename, frames }) {
       >
         {busy ? <Spinner /> : <ZipIcon />}
         <span>
-          {busy ? `Zipping… ${percent}%` : `Download All (${count} frames)`}
+          {busy ? `Zipping… ${percent}%` : `Download All (${count} ${noun}${count === 1 ? '' : 's'})`}
         </span>
       </button>
     );
