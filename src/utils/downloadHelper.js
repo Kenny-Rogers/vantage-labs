@@ -32,8 +32,8 @@ export async function downloadAllFrames(frames, zipFilename = 'frames.zip', onPr
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
 
-  for (const { blob, frameNumber } of frames) {
-    const name = `frame-${String(frameNumber).padStart(3, '0')}.jpg`;
+  for (const { blob, frameNumber, zipName } of frames) {
+    const name = zipName || `frame-${String(frameNumber).padStart(3, '0')}.jpg`;
     zip.file(name, blob);
   }
 

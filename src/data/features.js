@@ -1,7 +1,7 @@
 // Single source of truth for the workspace's features.
 //
 // The sidebar, the router, the Coming Soon panels, and the status bar all
-// read from this list. Exactly one feature is `live` today (Frame Extractor);
+// read from this list. Frame Extractor and Sharpness Scorer are `live`;
 // the rest render the in-development panel until they're built.
 
 const FEATURES = [
@@ -21,14 +21,7 @@ const FEATURES = [
     name: 'Sharpness Scorer',
     kind: 'Quality / ranking',
     headline: 'Find the sharpest frame in a stack.',
-    about:
-      'Rank every extracted frame by Laplacian variance so you can keep the crispest one. Useful after Frame Extractor — sweep an interval, then auto-select the keepers.',
-    bullets: [
-      'Laplacian-variance focus score per frame',
-      'Side-by-side ranked browser with thresholds',
-      'One-click filter to the top-N sharpest stills',
-    ],
-    eta: 'Q3 2026',
+    live: true,
   },
   {
     id: 'segment',
